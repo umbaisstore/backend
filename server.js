@@ -2,7 +2,6 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import { seedDatabase } from './seed.js';
 
 import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
@@ -75,12 +74,8 @@ async function startServer() {
     }
   }
 
-  // Auto-seed default products, admin, and reviews if empty
-  await seedDatabase();
-
   app.listen(PORT, () => {
     console.log(`[UMBAIS Server] Backend API running on http://localhost:${PORT}`);
-    console.log(`[UMBAIS Server] Default Admin credentials: '${process.env.ADMIN_USERNAME || 'admin'}' / '${process.env.ADMIN_PASSWORD || 'admin123'}'`);
   });
 }
 
