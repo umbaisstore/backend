@@ -30,6 +30,10 @@ const reviewSchema = new mongoose.Schema(
       type: String,
       required: true
     },
+    image: {
+      type: String,
+      default: ''
+    },
     date: {
       type: String,
       default: 'Recently'

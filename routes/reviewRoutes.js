@@ -28,7 +28,7 @@ router.get('/all', protectAdmin, async (req, res) => {
 // POST new review (Public): POST /api/reviews
 router.post('/', async (req, res) => {
   try {
-    const { name, city, product, rating, comment } = req.body;
+    const { name, city, product, rating, comment, image } = req.body;
 
     if (!name || !comment) {
       return res.status(400).json({ error: 'Name and comment are required' });
@@ -42,6 +42,7 @@ router.post('/', async (req, res) => {
       product: product || 'Milestone Eau de Parfum',
       rating: Math.min(5, Math.max(1, Number(rating) || 5)),
       comment: comment.trim(),
+      image: image ? String(image).trim() : '',
       date: 'Just now',
       status: 'approved' // Automatically approved for verified buyer feedback
     });
