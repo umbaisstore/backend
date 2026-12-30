@@ -4,8 +4,15 @@ const offerSchema = new mongoose.Schema(
   {
     key: {
       type: String,
-      default: 'home_offer',
-      unique: true
+      default: 'home_offer'
+    },
+    productId: {
+      type: String,
+      default: ''
+    },
+    productName: {
+      type: String,
+      default: ''
     },
     active: {
       type: Boolean,

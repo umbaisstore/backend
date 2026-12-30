@@ -31,7 +31,7 @@ router.get('/:id', async (req, res) => {
 // CREATE product (Admin only): POST /api/products
 router.post('/', protectAdmin, async (req, res) => {
   try {
-    const { name, cat, short, price, badge, imgs, desc, pills, spec, hl } = req.body;
+    const { name, cat, short, price, originalPrice, badge, imgs, desc, pills, spec, hl } = req.body;
 
     if (!name || !price) {
       return res.status(400).json({ error: 'Product name and price are required' });
@@ -53,6 +53,7 @@ router.post('/', protectAdmin, async (req, res) => {
       name: name.trim(),
       short: short || '',
       price: Number(price),
+      originalPrice: originalPrice ? Number(originalPrice) : null,
       badge: badge || 'Exclusive',
       imgs: Array.isArray(imgs) ? imgs : [],
       desc: desc || '',
@@ -76,12 +77,13 @@ router.put('/:id', protectAdmin, async (req, res) => {
       return res.status(404).json({ error: 'Product not found' });
     }
 
-    const { name, cat, short, price, badge, imgs, desc, pills, spec, hl, inStock } = req.body;
+    const { name, cat, short, price, originalPrice, badge, imgs, desc, pills, spec, hl, inStock } = req.body;
 
     if (name) product.name = name.trim();
     if (cat) product.cat = cat;
     if (short !== undefined) product.short = short;
     if (price !== undefined) product.price = Number(price);
+    if (originalPrice !== undefined) product.originalPrice = originalPrice ? Number(originalPrice) : null;
     if (badge !== undefined) product.badge = badge;
     if (Array.isArray(imgs)) product.imgs = imgs;
     if (desc !== undefined) product.desc = desc;

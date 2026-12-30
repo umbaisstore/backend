@@ -28,6 +28,11 @@ const productSchema = new mongoose.Schema(
       required: true,
       min: 0
     },
+    originalPrice: {
+      type: Number,
+      default: null,
+      min: 0
+    },
     badge: {
       type: String,
       default: 'Exclusive'

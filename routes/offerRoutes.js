@@ -3,61 +3,81 @@ import Offer from '../models/Offer.js';
 
 const router = express.Router();
 
-// GET active home offer: GET /api/offer
+// GET active home offers: GET /api/offer
 router.get('/', async (req, res) => {
   try {
-    const offer = await Offer.findOne({ key: 'home_offer' });
-    if (!offer || !offer.active) {
-      return res.json({ success: true, offer: null });
+    const allOffers = await Offer.find({ active: true }).sort({ createdAt: -1 });
+    const now = Date.now();
+    const expiredIds = [];
+    const activeOffers = [];
+
+    for (const offer of allOffers) {
+      if (offer.endsAt && now > new Date(offer.endsAt).getTime()) {
+        expiredIds.push(offer._id);
+      } else {
+        activeOffers.push(offer);
+      }
     }
-    if (offer.endsAt && Date.now() > new Date(offer.endsAt).getTime()) {
-      await Offer.deleteOne({ key: 'home_offer' });
-      return res.json({ success: true, offer: null });
+
+    if (expiredIds.length > 0) {
+      await Offer.deleteMany({ _id: { $in: expiredIds } });
     }
-    res.json({ success: true, offer });
+
+    res.json({ success: true, offer: activeOffers[0] || null, offers: activeOffers });
   } catch (err) {
     console.error('[Get Offer Error]:', err);
-    res.status(500).json({ error: 'Failed to fetch offer' });
+    res.status(500).json({ error: 'Failed to fetch offers' });
   }
 });
 
-// POST/Update home offer: POST /api/offer
+// POST create a new home offer: POST /api/offer
 router.post('/', async (req, res) => {
   try {
-    const { title, discountPercent, offerPrice, offerImage, days, endsAt } = req.body;
+    const { title, discountPercent, offerPrice, offerImage, days, endsAt, productId, productName } = req.body;
     const validDays = Math.max(1, Number(days) || 1);
     const computedEndsAt = endsAt ? new Date(endsAt) : new Date(Date.now() + validDays * 86400000);
 
-    const offer = await Offer.findOneAndUpdate(
-      { key: 'home_offer' },
-      {
-        key: 'home_offer',
-        active: true,
-        title: title?.trim() || 'Limited Time Offer',
-        discountPercent: Math.min(90, Math.max(1, Number(discountPercent) || 10)),
-        offerPrice: offerPrice ? Number(offerPrice) : null,
-        offerImage: offerImage?.trim() || '',
-        days: validDays,
-        endsAt: computedEndsAt
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
+    const offer = await Offer.create({
+      key: 'home_offer',
+      active: true,
+      title: title?.trim() || 'Limited Time Offer',
+      discountPercent: Math.min(90, Math.max(1, Number(discountPercent) || 10)),
+      offerPrice: offerPrice ? Number(offerPrice) : null,
+      offerImage: offerImage?.trim() || '',
+      productId: productId?.trim() || '',
+      productName: productName?.trim() || '',
+      days: validDays,
+      endsAt: computedEndsAt
+    });
 
-    res.json({ success: true, offer });
+    const offers = await Offer.find({ active: true }).sort({ createdAt: -1 });
+    res.json({ success: true, offer, offers });
   } catch (err) {
     console.error('[Save Offer Error]:', err);
     res.status(500).json({ error: 'Failed to save offer' });
   }
 });
 
-// DELETE home offer: DELETE /api/offer
-router.delete('/', async (req, res) => {
+// DELETE specific offer by ID: DELETE /api/offer/:id
+router.delete('/:id', async (req, res) => {
   try {
-    await Offer.deleteOne({ key: 'home_offer' });
-    res.json({ success: true, message: 'Offer cleared' });
+    await Offer.findByIdAndDelete(req.params.id);
+    const offers = await Offer.find({ active: true }).sort({ createdAt: -1 });
+    res.json({ success: true, message: 'Offer deleted', offers });
   } catch (err) {
     console.error('[Delete Offer Error]:', err);
-    res.status(500).json({ error: 'Failed to clear offer' });
+    res.status(500).json({ error: 'Failed to delete offer' });
+  }
+});
+
+// DELETE all home offers: DELETE /api/offer
+router.delete('/', async (req, res) => {
+  try {
+    await Offer.deleteMany({});
+    res.json({ success: true, message: 'All offers cleared', offers: [] });
+  } catch (err) {
+    console.error('[Delete Offer Error]:', err);
+    res.status(500).json({ error: 'Failed to clear offers' });
   }
 });
 
